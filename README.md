@@ -1,14 +1,28 @@
 # QorePay — a recurring bill-payment agent with on-chain limits
 
+**QorePay pays your recurring bills for you — and the chain, not the agent's code, enforces every spending limit.** The owner funds a vault and creates payment plans (payee, amount, interval, count); an AI scheduler pays each bill when it falls due. Even a compromised agent key cannot overspend, pay a stranger, or drain the treasury: the vault contract refuses, and the only non-plan exit needs the owner's post-quantum (ML-DSA-87) signature.
+
+**Project page:** https://build.qorechain.io/p/qorepay
+**Demo video (1:58, silent):** [qorepay-demo.mp4](qorepay-demo.mp4)
+**Explorer:** https://explore.qore.network (switch to Testnet)
+
 **Track:** Post-Quantum AI Agents — QoreChain Developer Fest "Build Before Q-Day"
 **Network:** QoreChain testnet (`qorechain-diana`, EVM chain ID 9800). Test QOR has no value.
 **Licence:** MIT.
 
-QorePay is a "set it and forget it" bill payer for the post-quantum era.
-The human owner funds a vault and creates recurring payment plans
-(payee, amount, interval, number of payments). An AI agent — the scheduler
-— pays each bill when it falls due. The twist: **the agent's limits live
-on chain, not in its own code.**
+## Live on testnet — proof
+
+Everything below already ran on QoreChain testnet (chain 9800, 27 Nov 2026):
+
+- **Vault** `0x2373754c771b6b7f22e9d60c0c9709ee4ed45352`, deployed + funded 10 QOR — tx `0x538739562cf627cefe182dbe7a2000545289fc7de61faa7499ba57030c540b25`, block 10803279.
+- **Recurring loop works:** Plan 0 paid **3/3 on schedule** by the agent (0.8 QOR each) — txs `0x52535c6312960ab97fc9fe9195705238559cde4755c65517002c668f0ff405ff` (block 10803393), `0xdf393ab3bd843fad0b9cc734986e65ce3752fa624e46a227710d42ae433a34d3` (block 10803524), `0x5e78048b91713d65af221e57a85c74f46b8b4a528b5ace143bc4283e0fe3ade7` (block 10803605). Session spent 2.4 QOR of its 3 QOR daily cap. 5 plans created in total (demo plan + the 4 example bills in [`plans.example.json`](plans.example.json)).
+- **Attacks refused by the chain, live:** leaked classical key → `BadPqcSignature` (BLOCKED); stranger paying a plan → `NotAgent` (BLOCKED); legitimate ML-DSA-87 guardian withdrawal 0.01 QOR → signed + executed (3×, guardian nonce 0 → 3).
+- **Tests: 26/26 pass** (21 Foundry + 5 Hardhat, see [Tests](#tests)).
+- QoreX link proof (registration): 0.000001 QOR sent from the owner address to itself with memo `bbqd-link:4qDAiET5jqA5`, tx `284FCDED0295F786CAAB55F56FDF4BEEA64B4413BA51282FA27EE9E589CD527A`, code 0, hybrid verified.
+
+Owner EVM `0x8251F4F18524FC92CB60FBd16Be8c8C864f74044` · Agent EVM `0xaD3f04c0cFCAE6Df7E028d6E8aDA310f16E294EB` · Vault balance after the run: 7.57 QOR.
+
+## The rules live on chain
 
 | Rule | Enforced by |
 |---|---|
@@ -68,7 +82,7 @@ same throwaway account as the Quantum Pass demo.)
 ### 2. Faucet (100 QOR / 24 h / account)
 
 Paste the owner `qor1…` address and the agent `qor1…` address into
-https://dashboard.qorechain.io/faucet and wait for "Tokens Sent!".
+https://dashboard.qorechain.io/faucet (sign-in required) and wait for "Tokens Sent!".
 
 ### 3. Register keys + open windows
 
@@ -146,6 +160,7 @@ src/dashboard.ts             read-only status dashboard
 src/abi.ts                   minimal vault ABI (no build-artifact dependency)
 scripts/window.ts            owner window helper (from the official scaffold)
 plans.example.json           example bills for the demo
+qorepay-demo.mp4             demo video (1:58, silent)
 ```
 
 ## What QorePay adds over the official Workshop 2 bill payer
@@ -166,17 +181,9 @@ and what the human did.
 
 - [x] Repo public, MIT licence, README, featured image
 - [x] Contract + agent + dashboard built and tested locally (26 tests)
-- [x] Deployed on QoreChain testnet + end-to-end run verified (see below)
-- [x] Demo video ≤ 3 min (silent) — `qorepay-demo.mp4`, 1:58, silent; YouTube upload pending
-- [ ] Submit before **2 Dec 2026 23:59 UTC** (3 Dec 07:59 WITA)
-
-## Live testnet record (27 Nov 2026, chain 9800)
-
-- Vault `0x2373754c771b6b7f22e9d60c0c9709ee4ed45352`, deployed + funded 10 QOR, tx `0x538739562cf627cefe182dbe7a2000545289fc7de61faa7499ba57030c540b25`, block 10803279.
-- 5 plans created (demo plan 0.8 QOR / 60 s × 3 + the 4 example bills from `plans.example.json`).
-- Plan 0 paid 3/3 on schedule by the agent (0.8 QOR each; txs `0x52535c6312960ab97fc9fe9195705238559cde4755c65517002c668f0ff405ff`, `0xdf393ab3bd843fad0b9cc734986e65ce3752fa624e46a227710d42ae433a34d3`, `0x5e78048b91713d65af221e57a85c74f46b8b4a528b5ace143bc4283e0fe3ade7`, blocks 10803393 / 10803524 / 10803605) — the recurring loop works; session spent 2.4 QOR of its 3 QOR daily cap.
-- Attack simulation, all live: leaked classical key → `BadPqcSignature` (BLOCKED); stranger paying a plan → `NotAgent` (BLOCKED); legitimate ML-DSA-87 guardian withdrawal 0.01 QOR → signed + executed (3×, guardian nonce 0 → 3).
-- QoreX link proof (registration): 0.000001 QOR sent from the owner address to itself with memo `bbqd-link:4qDAiET5jqA5`, tx `284FCDED0295F786CAAB55F56FDF4BEEA64B4413BA51282FA27EE9E589CD527A`, code 0, hybrid verified.
+- [x] Deployed on QoreChain testnet + end-to-end run verified (see proof above)
+- [x] Demo video ≤ 3 min (silent) — [qorepay-demo.mp4](qorepay-demo.mp4), 1:58
+- [x] Submitted — project page: https://build.qorechain.io/p/qorepay
 
 ## Credits
 
